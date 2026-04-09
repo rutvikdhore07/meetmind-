@@ -1,0 +1,14 @@
+import axios from 'axios';
+import { supabase } from './supabase.js';
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL?`${import.meta.env.VITE_API_URL}/api`:'/api', timeout:180000 });
+api.interceptors.request.use(async(c)=>{const{data:{session}}=await supabase.auth.getSession();if(session?.access_token)c.headers.Authorization=`Bearer ${session.access_token}`;return c;});
+api.interceptors.response.use((r)=>r,(e)=>Promise.reject(new Error(e.response?.data?.message||e.message||'Request failed')));
+export const meetingsApi = {list:(p)=>api.get('/meetings',{params:p}),get:(id)=>api.get(`/meetings/${id}`),create:(d)=>api.post('/meetings',d),update:(id,d)=>api.patch(`/meetings/${id}`,d),delete:(id)=>api.delete(`/meetings/${id}`),stats:()=>api.get('/meetings/stats')};
+export const uploadApi = {audio:(fd,onP)=>api.post('/upload',fd,{headers:{'Content-Type':'multipart/form-data'},onUploadProgress:(e)=>onP?.(Math.round(e.loaded*100/(e.total||1)))}),reprocess:(id)=>api.post(`/upload/reprocess/${id}`)};
+export const screenshotsApi = {save:(fd)=>api.post('/screenshots',fd,{headers:{'Content-Type':'multipart/form-data'}}),list:(mid)=>api.get(`/screenshots/${mid}`)};
+export const transcriptsApi = {get:(mid)=>api.get(`/transcripts/${mid}`),regenerate:(mid)=>api.post(`/transcripts/${mid}/regenerate`)};
+export const chatApi = {send:(meetingId,question,mode='single')=>api.post('/chat',{meetingId,question,mode}),history:(mid)=>api.get(`/chat/${mid}`),clear:(mid)=>api.delete(`/chat/${mid}`)};
+export const actionItemsApi = {list:(p)=>api.get('/action-items',{params:p}),update:(id,status)=>api.patch(`/action-items/${id}`,{status}),sync:(mid)=>api.post(`/action-items/sync/${mid}`)};
+export const searchApi = {query:(q)=>api.get('/search',{params:{q}})};
+export const followupApi = {generate:(mid,format)=>api.post(`/followup/${mid}`,{format})};
+export default api;
