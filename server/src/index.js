@@ -36,3 +36,15 @@ app.listen(PORT, () => {
   console.log(`   Analysis:      ${process.env.GEMINI_API_KEY ? '✅' : '❌ GEMINI_API_KEY missing'}`);
   console.log(`   Supabase:      ${process.env.SUPABASE_URL   ? '✅' : '❌ SUPABASE_URL missing'}\n`);
 });
+
+if (process.env.NODE_ENV === 'production') {
+  const SELF_URL = process.env.RENDER_EXTERNAL_URL || '';
+  if (SELF_URL) {
+    setInterval(async () => {
+      try {
+        await fetch(`${SELF_URL}/api/health`);
+        console.log('💓 Keep-alive ping sent');
+      } catch (_) {}
+    }, 14 * 60 * 1000); // every 14 minutes
+  }
+}
